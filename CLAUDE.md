@@ -233,3 +233,20 @@
 - Этот файл (`CLAUDE.md`)
 - Папки `memory/` и `knowledge/`
 - Папку `.claude/` (настройки, скиллы)
+
+---
+
+## Моя команда
+
+Скиллы лежат в `.claude/skills/`, Claude Code подхватывает их автоматически. Состояние на 2026-10-22.
+
+**Скиллы проекта (24)**
+- Контент и дизайн: content-creator, frontend-design, ui-styling, ui-ux-pro-max, design, design-system, banner-design, brand, slides, presentation-generator, instagram-stories
+- Код и серверы: fullstack-developer, code-review, server-setup, server-management
+- Исследования и медиа: discovery-interview, competitor-research, monitor-knowledge, media-download, video-transcript, web-scraping
+- Планирование и система: day-planner, reminder, system
+
+**Плагин Superpowers** (`superpowers@claude-plugins-official`, версия 7.0.0, включён в настройках проекта)
+brainstorming, diagnosing-superpowers, dispatching-parallel-agents, executing-plans, finishing-a-development-branch, receiving-code-review, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans, writing-skills
+
+**Не подключены:** папка `skills/` в корне проекта. В ней четыре спорные копии (discovery-interview, content-creator, fullstack-developer, frontend-design), решение по ним не принято.
