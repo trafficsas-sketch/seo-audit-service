@@ -3,18 +3,36 @@ import { useNavigate } from 'react-router-dom'
 
 const YANDEX_SMARTCAPTCHA_URL = 'https://captcha.yandex.ru/smartcaptcha-widget.js'
 
-const HTML_SNIPPET = `<div id="captcha-container"></div>
+const HTML_SNIPPET = `<div 
+  id="captcha-container"
+  class="smart-captcha"
+  data-sitekey="вставляем свой ключ"
+  style="display:none; 
+         position: fixed;
+         left: 50%;
+         visibility: visible;
+         opacity: 1;
+         top: 50%;
+         z-index: 111;
+         margin-left: -170px;
+         margin-top: -70px;
+         padding: 20px;
+         border-radius: 10px;
+         box-shadow: gray 0px 3px 15px;
+         height: 102px;
+         background: white;">
+</div>
 
 <script src="https://captcha.yandex.ru/smartcaptcha-widget.js" async></script>
 
 <script>
+  let captchaId = null;
+
   document.addEventListener("DOMContentLoaded", function () {
     if (!window.smartCaptcha) {
       console.log("SmartCaptcha не загрузилась");
       return;
     }
-
-    let captchaId = null;
 
     document.querySelectorAll('a[href*="ссылка на 2 лендинг"]').forEach(btn => {
       btn.addEventListener("click", function (e) {
@@ -55,51 +73,30 @@ const HTML_SNIPPET = `<div id="captcha-container"></div>
   }
 </script>`
 
-const JS_SNIPPET = `// Инициализация Яндекс.Капчи
-import { useState, useEffect, useRef } from 'react'
+const JS_SNIPPET = `// Captcha Block — Яндекс.Капча
+// Вставьте этот блок в HTML страницы
 
-function CaptchaWidget({ onVerified, sitekey = "вставляем свой ключ" }) {
-  const containerRef = useRef(null)
-  const [captchaId, setCaptchaId] = useState(null)
-  const [ready, setReady] = useState(false)
+<div 
+  id="captcha-container"
+  class="smart-captcha"
+  data-sitekey="вставляем свой ключ"
+  style="display:none; 
+         position: fixed;
+         left: 50%;
+         visibility: visible;
+         opacity: 1;
+         top: 50%;
+         z-index: 111;
+         margin-left: -170px;
+         margin-top: -70px;
+         padding: 20px;
+         border-radius: 10px;
+         box-shadow: gray 0px 3px 15px;
+         height: 102px;
+         background: white;">
+</div>`
 
-  useEffect(() => {
-    const script = document.createElement('script')
-    script.src = 'https://captcha.yandex.ru/smartcaptcha-widget.js'
-    script.async = true
-    script.onload = () => setReady(true)
-    document.head.appendChild(script)
-
-    return () => {
-      // Cleanup
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!ready || !window.smartCaptcha || captchaId) return
-
-    const id = window.smartCaptcha.render(containerRef.current, {
-      sitekey,
-      invisible: false,
-      test: false,
-      callback: (token) => {
-        console.log("Captcha OK:", token)
-        setCaptchaId(id)
-        onVerified(token)
-      }
-    })
-
-    setCaptchaId(id)
-  }, [ready, sitekey, onVerified])
-
-  if (!ready) return <div>Загрузка капчи...</div>
-
-  return <div ref={containerRef} />
-}
-
-export default CaptchaWidget`
-
-function CaptchaPage() {
+function CaptchaBlock() {
   const navigate = useNavigate()
   const containerRef = useRef(null)
   const [captchaId, setCaptchaId] = useState(null)
@@ -244,7 +241,7 @@ function CaptchaPage() {
                 <div className="w-full max-w-2xl">
                   <h2 className="text-xl font-semibold text-gray-900 mb-1">Сниппеты для установки</h2>
                   <p className="text-sm text-gray-500 mb-4">
-                    Скопируйте код ниже, чтобы добавить Яндекс.Капчу на свой сайт
+                    Скопируйте код ниже, чтобы добавить Captcha Block на свой сайт
                   </p>
 
                   {/* Tabs */}
@@ -267,7 +264,7 @@ function CaptchaPage() {
                           : 'text-gray-500 hover:text-gray-700'
                       }`}
                     >
-                      React (JSX)
+                      JS
                     </button>
                   </div>
 
@@ -339,4 +336,4 @@ function CaptchaPage() {
   )
 }
 
-export default CaptchaPage
+export default CaptchaBlock
