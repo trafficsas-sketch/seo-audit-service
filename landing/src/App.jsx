@@ -115,12 +115,8 @@ function App() {
       {/* Footer */}
       <footer className="py-6 px-6 text-center border-t border-gray-100">
         <a
-          href="#privacy"
+          href="/privacy"
           className="footer-link"
-          onClick={(e) => {
-            e.preventDefault()
-            alert('Здесь будет страница политики конфиденциальности')
-          }}
         >
           Политика конфиденциальности
         </a>
