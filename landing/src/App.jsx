@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './index.css'
 
 function App() {
+  const navigate = useNavigate()
   const [confirmed, setConfirmed] = useState(false)
   const [showSuccess, setShowSuccess] = useState(false)
   const [isHovering, setIsHovering] = useState(false)
@@ -9,11 +11,14 @@ function App() {
   const handleConfirm = () => {
     if (!confirmed) {
       setConfirmed(true)
-      // Simulate verification delay
       setTimeout(() => {
         setShowSuccess(true)
       }, 800)
     }
+  }
+
+  const handleProceed = () => {
+    navigate('/captcha')
   }
 
   return (
@@ -61,9 +66,17 @@ function App() {
               {showSuccess ? (
                 <div className="flex flex-col items-center gap-3 animate-fade-in">
                   <p className="text-gray-500 text-base">Спасибо! Перенаправление...</p>
-                  <div className="w-48 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-yellow-400 rounded-full animate-loading" />
-                  </div>
+                  <button
+                    onClick={handleProceed}
+                    className="btn-primary"
+                  >
+                    <span className="flex items-center gap-2">
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                      </svg>
+                      Перейти к боту
+                    </span>
+                  </button>
                 </div>
               ) : (
                 <button
