@@ -3,12 +3,57 @@ import { useNavigate } from 'react-router-dom'
 
 const YANDEX_CAPTCHA_URL = 'https://captcha.yandex.ru/captcha-widget.js'
 
+const HTML_SNIPPET = `<div
+  id="yandex-captcha"
+  data-siteid="YOUR_SITE_ID"
+  data-widget="yandex-captcha"
+></div>
+
+<script src="https://captcha.yandex.ru/captcha-widget.js" async></script>`
+
+const JS_SNIPPET = `// Инициализация Яндекс.Капчи
+import { useState, useEffect } from 'react'
+
+function CaptchaWidget() {
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    const script = document.createElement('script')
+    script.src = 'https://captcha.yandex.ru/captcha-widget.js'
+    script.async = true
+    script.onload = () => setReady(true)
+    document.head.appendChild(script)
+  }, [])
+
+  if (!ready) return <div>Загрузка капчи...</div>
+
+  return (
+    <div
+      data-siteid="YOUR_SITE_ID"
+      data-widget="yandex-captcha"
+    />
+  )
+}
+
+export default CaptchaWidget`
+
 function CaptchaPage() {
   const navigate = useNavigate()
   const captchaRef = useRef(null)
   const [captchaReady, setCaptchaReady] = useState(false)
   const [verified, setVerified] = useState(false)
   const [error, setError] = useState('')
+  const [activeTab, setActiveTab] = useState('html')
+  const [copied, setCopied] = useState(false)
+
+  const snippet = activeTab === 'html' ? HTML_SNIPPET : JS_SNIPPET
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(snippet).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+  }
 
   useEffect(() => {
     // Load Yandex Captcha widget
@@ -90,7 +135,7 @@ function CaptchaPage() {
             {!verified && (
               <div className="w-full flex flex-col items-center gap-6">
                 <p className="text-gray-500 text-base max-w-md">
-                  Решите задачу на изображении, чтобы продолжить. Это защитит бота от автоматических запросов.
+                  Решите задачу на изображении, чтобы продолжить. Это защитит сайт от автоматических запросов.
                 </p>
 
                 {captchaReady ? (
@@ -126,6 +171,63 @@ function CaptchaPage() {
                     </div>
                   </div>
                 )}
+
+                {/* Divider */}
+                <div className="w-full border-t border-gray-100 my-4" />
+
+                {/* Snippets section */}
+                <div className="w-full max-w-2xl">
+                  <h2 className="text-xl font-semibold text-gray-900 mb-1">Сниппеты для установки</h2>
+                  <p className="text-sm text-gray-500 mb-4">
+                    Скопируйте код ниже, чтобы добавить Яндекс.Капчу на свой сайт
+                  </p>
+
+                  {/* Tabs */}
+                  <div className="flex gap-1 mb-0 bg-gray-100 rounded-t-xl p-1">
+                    <button
+                      onClick={() => setActiveTab('html')}
+                      className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                        activeTab === 'html'
+                          ? 'bg-white text-gray-900 shadow-sm'
+                          : 'text-gray-500 hover:text-gray-700'
+                      }`}
+                    >
+                      HTML
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('js')}
+                      className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                        activeTab === 'js'
+                          ? 'bg-white text-gray-900 shadow-sm'
+                          : 'text-gray-500 hover:text-gray-700'
+                      }`}
+                    >
+                      React (JSX)
+                    </button>
+                  </div>
+
+                  {/* Code block */}
+                  <div className="relative group">
+                    <pre className="bg-gray-900 text-gray-100 p-4 pt-3 rounded-b-xl text-sm font-mono overflow-x-auto leading-relaxed">
+                      <code>{snippet}</code>
+                    </pre>
+                    <button
+                      onClick={handleCopy}
+                      className={`absolute top-3 right-3 px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                        copied
+                          ? 'bg-green-500 text-white'
+                          : 'bg-white/10 text-white/70 hover:bg-white/20 hover:text-white'
+                      }`}
+                    >
+                      {copied ? 'Скопировано!' : 'Копировать'}
+                    </button>
+                  </div>
+
+                  {/* Note */}
+                  <p className="text-xs text-gray-400 mt-3">
+                    Не забудьте заменить <code className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">YOUR_SITE_ID</code> на реальный ID из консоли Яндекс.Капчи
+                  </p>
+                </div>
               </div>
             )}
 
@@ -145,12 +247,8 @@ function CaptchaPage() {
       {/* Footer */}
       <footer className="py-6 px-6 text-center border-t border-gray-100">
         <a
-          href="#privacy"
+          href="/privacy"
           className="footer-link"
-          onClick={(e) => {
-            e.preventDefault()
-            alert('Здесь будет страница политики конфиденциальности')
-          }}
         >
           Политика конфиденциальности
         </a>
