@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import './index.css'
 import App from './App'
-import CaptchaBlock from './pages/CaptchaBlock'
+import YaCaptchaScript from './pages/YaCaptchaScript'
 import PrivacyPage from './pages/PrivacyPage'
 
 createRoot(document.getElementById('root')).render(
@@ -11,7 +11,7 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<App />} />
-        <Route path="/captcha" element={<CaptchaBlock />} />
+        <Route path="/captcha" element={<YaCaptchaScript />} />
         <Route path="/privacy" element={<PrivacyPage />} />
       </Routes>
     </BrowserRouter>

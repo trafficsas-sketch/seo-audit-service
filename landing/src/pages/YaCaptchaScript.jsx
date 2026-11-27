@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-const YANDEX_SMARTCAPTCHA_URL = 'https://captcha.yandex.ru/smartcaptcha-widget.js'
+const YANDEX_SMARTCAPTCHA_URL = 'https://smartcaptcha.cloud.yandex.ru/captcha.js'
 
 const HTML_SNIPPET = `<div 
   id="captcha-container"
@@ -23,7 +23,7 @@ const HTML_SNIPPET = `<div
          background: white;">
 </div>
 
-<script src="https://captcha.yandex.ru/smartcaptcha-widget.js" async></script>
+<script src="https://smartcaptcha.cloud.yandex.ru/captcha.js" defer></script>
 
 <script>
   let captchaId = null;
@@ -73,30 +73,12 @@ const HTML_SNIPPET = `<div
   }
 </script>`
 
-const JS_SNIPPET = `// Captcha Block — Яндекс.Капча
+const JS_SNIPPET = `// YaCaptcha Script — Яндекс.Капча
 // Вставьте этот блок в HTML страницы
 
-<div 
-  id="captcha-container"
-  class="smart-captcha"
-  data-sitekey="вставляем свой ключ"
-  style="display:none; 
-         position: fixed;
-         left: 50%;
-         visibility: visible;
-         opacity: 1;
-         top: 50%;
-         z-index: 111;
-         margin-left: -170px;
-         margin-top: -70px;
-         padding: 20px;
-         border-radius: 10px;
-         box-shadow: gray 0px 3px 15px;
-         height: 102px;
-         background: white;">
-</div>`
+<script src="https://smartcaptcha.cloud.yandex.ru/captcha.js" defer></script>`
 
-function CaptchaBlock() {
+function YaCaptchaScript() {
   const navigate = useNavigate()
   const containerRef = useRef(null)
   const [captchaId, setCaptchaId] = useState(null)
@@ -126,12 +108,12 @@ function CaptchaBlock() {
 
   useEffect(() => {
     // Load Yandex SmartCaptcha widget
-    if (document.getElementById('smartcaptcha-script')) return
+    if (document.getElementById('yandex-captcha-script')) return
 
     const script = document.createElement('script')
-    script.id = 'smartcaptcha-script'
+    script.id = 'yandex-captcha-script'
     script.src = YANDEX_SMARTCAPTCHA_URL
-    script.async = true
+    script.defer = true
     script.onload = () => setCaptchaReady(true)
     script.onerror = () => setError('Не удалось загрузить капчу. Попробуйте позже.')
     document.head.appendChild(script)
@@ -336,4 +318,4 @@ function CaptchaBlock() {
   )
 }
 
-export default CaptchaBlock
+export default YaCaptchaScript
