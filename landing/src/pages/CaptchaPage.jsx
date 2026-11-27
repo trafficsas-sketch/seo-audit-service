@@ -1,45 +1,108 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-const YANDEX_CAPTCHA_URL = 'https://captcha.yandex.ru/captcha-widget.js'
+const YANDEX_SMARTCAPTCHA_URL = 'https://captcha.yandex.ru/smartcaptcha-widget.js'
 
-const HTML_SNIPPET = `<div
-  id="yandex-captcha"
-  data-siteid="YOUR_SITE_ID"
-  data-widget="yandex-captcha"
-></div>
+const HTML_SNIPPET = `<div id="captcha-container"></div>
 
-<script src="https://captcha.yandex.ru/captcha-widget.js" async></script>`
+<script src="https://captcha.yandex.ru/smartcaptcha-widget.js" async></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!window.smartCaptcha) {
+      console.log("SmartCaptcha не загрузилась");
+      return;
+    }
+
+    let captchaId = null;
+
+    document.querySelectorAll('a[href*="ссылка на 2 лендинг"]').forEach(btn => {
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+
+        if (captchaId === null) {
+          const container = document.getElementById("captcha-container");
+          container.innerHTML = '';
+          container.style.display = 'block';
+          container.style.visibility = 'visible';
+          container.style.height = 'auto';
+          container.style.opacity = '1';
+
+          captchaId = window.smartCaptcha.render("captcha-container", {
+            sitekey: "вставляем свой ключ",
+            invisible: false,
+            test: false,
+            callback: onCaptchaSuccess
+          });
+
+          console.log("Captcha создана, ID:", captchaId);
+          container.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          const container = document.getElementById("captcha-container");
+          container.style.display = 'block';
+          container.style.visibility = 'visible';
+          container.style.height = 'auto';
+          container.style.opacity = '1';
+          container.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    });
+  });
+
+  function onCaptchaSuccess(token) {
+    console.log("Captcha OK:", token);
+    window.location.href = "ссылка на 2 лендинг";
+  }
+</script>`
 
 const JS_SNIPPET = `// Инициализация Яндекс.Капчи
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 
-function CaptchaWidget() {
+function CaptchaWidget({ onVerified, sitekey = "вставляем свой ключ" }) {
+  const containerRef = useRef(null)
+  const [captchaId, setCaptchaId] = useState(null)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
     const script = document.createElement('script')
-    script.src = 'https://captcha.yandex.ru/captcha-widget.js'
+    script.src = 'https://captcha.yandex.ru/smartcaptcha-widget.js'
     script.async = true
     script.onload = () => setReady(true)
     document.head.appendChild(script)
+
+    return () => {
+      // Cleanup
+    }
   }, [])
+
+  useEffect(() => {
+    if (!ready || !window.smartCaptcha || captchaId) return
+
+    const id = window.smartCaptcha.render(containerRef.current, {
+      sitekey,
+      invisible: false,
+      test: false,
+      callback: (token) => {
+        console.log("Captcha OK:", token)
+        setCaptchaId(id)
+        onVerified(token)
+      }
+    })
+
+    setCaptchaId(id)
+  }, [ready, sitekey, onVerified])
 
   if (!ready) return <div>Загрузка капчи...</div>
 
-  return (
-    <div
-      data-siteid="YOUR_SITE_ID"
-      data-widget="yandex-captcha"
-    />
-  )
+  return <div ref={containerRef} />
 }
 
 export default CaptchaWidget`
 
 function CaptchaPage() {
   const navigate = useNavigate()
-  const captchaRef = useRef(null)
+  const containerRef = useRef(null)
+  const [captchaId, setCaptchaId] = useState(null)
   const [captchaReady, setCaptchaReady] = useState(false)
   const [verified, setVerified] = useState(false)
   const [error, setError] = useState('')
@@ -55,13 +118,22 @@ function CaptchaPage() {
     })
   }
 
+  // Callback from SmartCaptcha
+  const handleCaptchaSuccess = (token) => {
+    console.log('Captcha OK:', token)
+    setVerified(true)
+    setTimeout(() => {
+      navigate('/')
+    }, 1500)
+  }
+
   useEffect(() => {
-    // Load Yandex Captcha widget
-    if (document.getElementById('yandex-captcha-script')) return
+    // Load Yandex SmartCaptcha widget
+    if (document.getElementById('smartcaptcha-script')) return
 
     const script = document.createElement('script')
-    script.id = 'yandex-captcha-script'
-    script.src = YANDEX_CAPTCHA_URL
+    script.id = 'smartcaptcha-script'
+    script.src = YANDEX_SMARTCAPTCHA_URL
     script.async = true
     script.onload = () => setCaptchaReady(true)
     script.onerror = () => setError('Не удалось загрузить капчу. Попробуйте позже.')
@@ -72,27 +144,20 @@ function CaptchaPage() {
     }
   }, [])
 
-  const handleVerify = () => {
-    if (typeof window.yaCaptcha !== 'undefined' && captchaRef.current) {
-      setError('')
-      
-      window.yaCaptcha.verify(
-        captchaRef.current.dataset.siteId,
-        (token) => {
-          if (token) {
-            setVerified(true)
-            // Token received — verify it on your backend
-            console.log('Captcha token:', token)
-            setTimeout(() => {
-              navigate('/')
-            }, 1500)
-          }
-        },
-        () => {
-          setError('Капча не пройдена. Попробуйте снова.')
-        }
-      )
-    }
+  const handleRenderCaptcha = () => {
+    if (!window.smartCaptcha || captchaId) return
+    
+    setError('')
+    
+    const id = window.smartCaptcha.render(containerRef.current, {
+      sitekey: "вставляем свой ключ",
+      invisible: false,
+      test: false,
+      callback: handleCaptchaSuccess
+    })
+
+    setCaptchaId(id)
+    console.log('Captcha создана, ID:', id)
   }
 
   return (
@@ -139,26 +204,26 @@ function CaptchaPage() {
                 </p>
 
                 {captchaReady ? (
-                  <div className="flex flex-col items-center gap-4">
-                    {/* Yandex Captcha container */}
+                  <div className="flex flex-col items-center gap-4 w-full">
+                    {/* Yandex SmartCaptcha container */}
                     <div
-                      ref={captchaRef}
-                      data-siteid="YOUR_SITE_ID"
-                      data-widget="yandex-captcha"
-                      className="min-w-[280px] min-h-[60px]"
+                      ref={containerRef}
+                      className="min-w-[280px] min-h-[60px] w-full flex justify-center"
                     />
-                    
-                    <button
-                      onClick={handleVerify}
-                      className="btn-primary"
-                    >
-                      <span className="flex items-center gap-2">
-                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        Проверить
-                      </span>
-                    </button>
+
+                    {!captchaId && (
+                      <button
+                        onClick={handleRenderCaptcha}
+                        className="btn-primary"
+                      >
+                        <span className="flex items-center gap-2">
+                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.746 5.999M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.858 15.355-5.858 21.213 0" />
+                          </svg>
+                          Показать капчу
+                        </span>
+                      </button>
+                    )}
 
                     {error && (
                       <p className="text-red-500 text-sm mt-2">{error}</p>
@@ -225,7 +290,7 @@ function CaptchaPage() {
 
                   {/* Note */}
                   <p className="text-xs text-gray-400 mt-3">
-                    Не забудьте заменить <code className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">YOUR_SITE_ID</code> на реальный ID из консоли Яндекс.Капчи
+                    Не забудьте заменить <code className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">вставляем свой ключ</code> на реальный sitekey из консоли Яндекс.Капчи
                   </p>
                 </div>
               </div>
