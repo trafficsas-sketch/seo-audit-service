@@ -43,3 +43,15 @@ knowledge/**
 
 bot/node_modules/
 .media/
+
+# Зависимости Node.js (если используется package.json)
+node_modules/
+
+# Виртуальные окружения Python
+venv/
+.venv/
+env/
+
+# Папки со сборками
+dist/
+build/
