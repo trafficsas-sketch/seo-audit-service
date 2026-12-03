@@ -1,0 +1,69 @@
+"use client";
+
+import { useState } from "react";
+import AuditForm from "@/components/AuditForm";
+import ResultsDashboard from "@/components/ResultsDashboard";
+
+export default function Home() {
+  const [url, setUrl] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<any>(null);
+  const [error, setError] = useState("");
+
+  const handleScan = async (scanUrl: string, depth: number) => {
+    setLoading(true);
+    setError("");
+    setResult(null);
+
+    try {
+      const response = await fetch("/api/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: scanUrl, depth }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.detail || "Scan failed");
+      }
+
+      const data = await response.json();
+      setResult(data);
+    } catch (err: any) {
+      setError(err.message || "An error occurred during scan");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+      <div className="max-w-6xl mx-auto px-4 py-12">
+        <div className="text-center mb-12">
+          <h1 className="text-4xl font-bold text-slate-900 mb-4">
+            SEO Audit Service
+          </h1>
+          <p className="text-lg text-slate-600 max-w-2xl mx-auto">
+            Профессиональный SEO-аудит на основе базы знаний DrMax.
+            Проверьте технический фундамент, on-page оптимизацию, контент и архитектуру сайта.
+          </p>
+        </div>
+
+        <AuditForm
+          onSubmit={handleScan}
+          loading={loading}
+        />
+
+        {error && (
+          <div className="mt-8 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-700">{error}</p>
+          </div>
+        )}
+
+        {result && result.result && (
+          <ResultsDashboard result={result.result} />
+        )}
+      </div>
+    </main>
+  );
+}

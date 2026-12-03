@@ -1,18 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+.next/
+out/
+bot/node_modules/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
 # OS
 .DS_Store
 Thumbs.db
 
-# Editors
-.vscode/
-.idea/
-*.swp
-
 # Logs
 *.log
-
-# Python caches
-__pycache__/
-*.pyc
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # Secrets — никогда не коммитим
 .env
@@ -24,34 +43,6 @@ __pycache__/
 # Claude Code локальные настройки
 .claude/settings.local.json
 
-# Личная память Агента — не публикуем по умолчанию
-# Шаблонные файлы уже отслеживаются в этом репозитории, но после установки
-# через degit заполненные данные ученика останутся только на его компьютере.
-SOUL.md
-MEMORY.md
-GOALS.md
-USER.md
-MISSION.md
-PROJECTS.md
-PREFERENCES.md
-LEARNED.md
-SERVICES.md
-memory/**
-!memory/README.md
-knowledge/**
-!knowledge/README.md
-
-bot/node_modules/
-.media/
-
-# Зависимости Node.js (если используется package.json)
-node_modules/
-
-# Виртуальные окружения Python
-venv/
-.venv/
-env/
-
-# Папки со сборками
-dist/
-build/
+# Audit results
+uploads/
+*.json
