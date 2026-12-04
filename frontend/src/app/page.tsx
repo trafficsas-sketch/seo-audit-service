@@ -24,7 +24,7 @@ export default function Home() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.detail || "Scan failed");
+        throw new Error(data.error || "Scan failed");
       }
 
       const data = await response.json();
