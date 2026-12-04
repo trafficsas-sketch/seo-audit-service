@@ -1,6 +1,0 @@
-{
-  "outputDirectory": "landing/dist",
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
-  ]
-}
