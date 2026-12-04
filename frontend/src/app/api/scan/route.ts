@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const depth = Math.min(body.depth || 1, 5); // Limit to 5 pages for serverless
+    const depth = body.depth || 1;
     console.log("Starting scan:", body.url, "depth:", depth);
 
     const result: ScanResponse = await scanURL(body.url, depth);
