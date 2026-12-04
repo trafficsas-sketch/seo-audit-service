@@ -1,4 +1,4 @@
-import { load, CheerioAPI } from "cheerio";
+// No external dependencies - pure regex HTML parser
 
 export interface AuditIssue {
   id: string;
@@ -38,35 +38,70 @@ export interface ScanResponse {
 }
 
 function parseHTML(html: string, url: string) {
-  const $ = load(html);
-  const getText = (s: string) => $(s).text().trim();
-  const getAllText = (s: string) => Array.from($(s)).map((_: any, el: any) => $(el).text().trim()).filter(Boolean);
-  const getAttr = (s: string, a: string) => $(s).attr(a) || "";
-  const getMeta = (n: string) => $(`meta[name="${n}"], meta[property="${n}"]`).attr("content") || "";
+  const get = (tag: string) => {
+    const m = html.match(new RegExp('<' + tag + '[^>]*>([\\s\\S]*?)</' + tag + '>', 'i'));
+    return m ? m[1].replace(/<[^>]*>/g, '').trim() : '';
+  };
+  const getAll = (tag: string) => {
+    const re = new RegExp('<' + tag + '[^>]*>([\\s\\S]*?)</' + tag + '>', 'gi');
+    const r: string[] = []; let m;
+    while ((m = re.exec(html)) !== null) { const t = m[1].replace(/<[^>]*>/g, '').trim(); if (t) r.push(t); }
+    return r;
+  };
+  const getMeta = (n: string) => {
+    const re = new RegExp('<meta[^>]*?(?:name|property)=["\\x27]' + n + '["\\x27][^>]*?content=["\\x27]([^"\\x27]*)["\\x27]', 'i');
+    const m = html.match(re);
+    return m ? m[1] : '';
+  };
+  const getAttr = (tag: string, cond: string, attr: string) => {
+    let p = '<' + tag;
+    const eqMatch = cond.match(/=([\\'"])([^\\'"]+)\\1/);
+    if (eqMatch) {
+      const val = eqMatch[2];
+      const key = cond.replace(/=[\\'"]([^\\'"]+)[\\'"]/, '');
+      p += '[^>]*?' + key + '=["\\x27]' + val + '["\\x27]';
+    }
+    p += '[^>]*?' + attr + '=["\\x27]([^"\\x27]*)["\\x27]';
+    const m = html.match(new RegExp(p, 'i'));
+    return m ? m[2] || '' : '';
+  };
+  const getAttrWildcard = (tag: string, cond: string, attr: string) => {
+    const m = cond.match(/=([\\'"])([^\\'"]+)\\1/);
+    if (!m) return '';
+    const val = m[2];
+    const key = cond.replace(/=[\\'"]([^\\'"]+)[\\'"]/, '');
+    const re = new RegExp('<' + tag + '[^>]*?' + key + '=["\\x27][^"\\x27]*' + val + '[^"\\x27]*["\\x27][^>]*?' + attr + '=["\\x27]([^"\\x27]*)["\\x27]', 'i');
+    const rm = html.match(re);
+    return rm ? rm[2] || '' : '';
+  };
   const links: { href: string; text: string; nofollow: boolean }[] = [];
-  $("a[href]").each((_: any, a: any) => {
-    const href = $(a).attr("href");
-    if (href) links.push({ href: new URL(href, url).href, text: $(a).text().trim(), nofollow: !!$(a).attr("rel")?.includes("nofollow") });
-  });
+  const lre = new RegExp('<a[^>]*?href=["\\x27]([^"\\x27]*)["\\x27][^>]*>([\\s\\S]*?)<\\/a>', 'gi');
+  let lm;
+  while ((lm = lre.exec(html)) !== null) {
+    const href = lm[1];
+    try { links.push({ href: new URL(href, url).href, text: lm[2].replace(/<[^>]*>/g, '').trim(), nofollow: html.substring(lm.index, Math.min(lm.index + 300, html.length)).includes('nofollow') }); }
+    catch { links.push({ href, text: lm[2].replace(/<[^>]*>/g, '').trim(), nofollow: false }); }
+  }
   const images: { src: string; alt: string; hasAlt: boolean }[] = [];
-  $("img").each((_: any, img: any) => {
-    const src = $(img).attr("src") || "";
-    const alt = $(img).attr("alt") || "";
-    images.push({ src, alt, hasAlt: !!alt.trim() });
-  });
-  const scripts = Array.from($("script[src]").get()).map((s: any) => $(s).attr("src") || "");
+  const ire = new RegExp('<img[^>]*?src=["\\x27]([^"\\x27]*)["\\x27][^>]*?(?:alt=["\\x27]([^"\\x27]*)["\\x27])?[^>]*?>', 'gi');
+  let im;
+  while ((im = ire.exec(html)) !== null) images.push({ src: im[1], alt: im[2] || '', hasAlt: !!im[2]?.trim() });
+  const scripts: string[] = [];
+  const sre = new RegExp('<script[^>]*?src=["\\x27]([^"\\x27]*)["\\x27][^>]*?>', 'gi');
+  let sm;
+  while ((sm = sre.exec(html)) !== null) scripts.push(sm[1]);
   return {
-    title: getText("title"), description: getMeta("description"),
-    h1: getAllText("h1"), h2: getAllText("h2"), h3: getAllText("h3"),
-    canonical: getAttr('link[rel="canonical"]', "href"),
-    viewport: getMeta("viewport"),
-    charset: getAttr("meta[charset]", "charset") || getAttr('meta[http-equiv="Content-Type"]', "content"),
-    language: getAttr("html", "lang"),
-    ogTitle: getMeta("og:title"), ogDescription: getMeta("og:description"), ogImage: getMeta("og:image"),
-    twitterCard: getMeta("twitter:card"),
-    favicon: getAttr('link[rel*="icon"]', "href"),
-    links, images, scripts, hasNoscript: $("noscript").length > 0,
-    robotsMeta: getMeta("robots"),
+    title: get('title'), description: getMeta('description'),
+    h1: getAll('h1'), h2: getAll('h2'), h3: getAll('h3'),
+    canonical: getAttr('link', 'rel="canonical"', 'href'),
+    viewport: getMeta('viewport'),
+    charset: getAttr('meta', 'charset', 'charset') || getAttr('meta', 'http-equiv="Content-Type"', 'content'),
+    language: getAttr('html', '', 'lang'),
+    ogTitle: getMeta('og:title'), ogDescription: getMeta('og:description'), ogImage: getMeta('og:image'),
+    twitterCard: getMeta('twitter:card'),
+    favicon: getAttrWildcard('link', 'rel*="icon"', 'href'),
+    links, images, scripts, hasNoscript: /<noscript/i.test(html),
+    robotsMeta: getMeta('robots'),
   };
 }
 
