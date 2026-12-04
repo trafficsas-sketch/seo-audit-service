@@ -28,6 +28,18 @@ export default function Home() {
       }
 
       const data = await response.json();
+      // Deduplicate issues at the frontend level
+      if (data.result) {
+        data.result.sections = data.result.sections.map((section: any) => {
+          const seen = new Set<string>();
+          const uniqueIssues = section.issues.filter((issue: any) => {
+            if (seen.has(issue.id)) return false;
+            seen.add(issue.id);
+            return true;
+          });
+          return { ...section, issues: uniqueIssues };
+        });
+      }
       setResult(data);
     } catch (err: any) {
       setError(err.message || "An error occurred during scan");
