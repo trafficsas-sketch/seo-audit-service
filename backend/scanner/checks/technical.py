@@ -16,10 +16,14 @@ from models import (
     Severity,
     SitemapInfo,
 )
+from scanner.knowledge_base import KnowledgeBase
 
 
 class TechnicalChecker:
     """Technical SEO checker: robots, sitemap, canonical, headers, CWV, mobile."""
+
+    def __init__(self, knowledge: KnowledgeBase | None = None) -> None:
+        self.knowledge = knowledge or KnowledgeBase()
 
     def check_robots(self, raw_text: str) -> RobotsInfo:
         info = RobotsInfo(raw=raw_text)
@@ -155,7 +159,7 @@ class TechnicalChecker:
                 id='1.1.1', title='robots.txt недоступен',
                 description='Файл robots.txt не найден или недоступен.',
                 severity=Severity.CRITICAL, status=PassStatus.FAIL,
-                recommendation='Проверьте доступность /robots.txt на корне'
+                recommendation=self.knowledge.get_recommendation('1.1.1', 'Проверьте доступность /robots.txt на корне')
             ))
             return issues
 
@@ -164,7 +168,7 @@ class TechnicalChecker:
                 id='1.1.2', title='Блокировка CSS/JS в robots.txt',
                 description='Google не может корректно отрендерить страницу',
                 severity=Severity.CRITICAL, status=PassStatus.FAIL,
-                recommendation='Уберите Disallow для *.css, *.js, /css/, /js/'
+                recommendation=self.knowledge.get_recommendation('1.1.2', 'Уберите Disallow для *.css, *.js, /css/, /js/')
             ))
 
         if robots.has_crawl_traps:
@@ -172,7 +176,7 @@ class TechnicalChecker:
                 id='1.1.3', title='Обнаружены ловушки сканирования',
                 description='Найдены правила, создающие бесконечные URL.',
                 severity=Severity.WARNING, status=PassStatus.WARN,
-                recommendation='Ограничьте параметры URL в robots.txt'
+                recommendation=self.knowledge.get_recommendation('1.1.3', 'Ограничьте параметры URL в robots.txt')
             ))
 
         if not robots.has_sitemap_directive:
@@ -180,7 +184,7 @@ class TechnicalChecker:
                 id='1.1.5', title='Sitemap не указан в robots.txt',
                 description='Директива Sitemap отсутствует.',
                 severity=Severity.INFO, status=PassStatus.WARN,
-                recommendation='Добавьте директиву Sitemap в robots.txt'
+                recommendation=self.knowledge.get_recommendation('1.1.5', 'Добавьте директиву Sitemap в robots.txt')
             ))
 
         return issues
@@ -193,7 +197,7 @@ class TechnicalChecker:
                 id='1.2.1', title='sitemap.xml недоступен',
                 description='Файл Sitemap не найден или недоступен.',
                 severity=Severity.CRITICAL, status=PassStatus.FAIL,
-                recommendation='Проверьте доступность sitemap.xml'
+                recommendation=self.knowledge.get_recommendation('1.2.1', 'Проверьте доступность sitemap.xml')
             ))
             return issues
 
@@ -202,7 +206,7 @@ class TechnicalChecker:
                 id='1.2.2', title='Sitemap пуст',
                 description='В файле Sitemap не найдено ни одного URL.',
                 severity=Severity.WARNING, status=PassStatus.WARN,
-                recommendation='Добавьте URL в Sitemap'
+                recommendation=self.knowledge.get_recommendation('1.2.2', 'Добавьте URL в Sitemap')
             ))
 
         if sitemap.url_count > 50000:
@@ -210,7 +214,7 @@ class TechnicalChecker:
                 id='1.2.3', title='Sitemap превышает 50 000 URL',
                 description='Слишком много URL в одном файле.',
                 severity=Severity.WARNING, status=PassStatus.WARN,
-                recommendation='Разбейте sitemap на несколько файлов'
+                recommendation=self.knowledge.get_recommendation('1.2.3', 'Разбейте sitemap на несколько файлов')
             ))
 
         if not issues:
@@ -232,7 +236,7 @@ class TechnicalChecker:
                 description=f'Сервер вернул статус {headers.status_code} вместо 200.',
                 severity=Severity.CRITICAL if headers.status_code >= 500 else Severity.WARNING,
                 status=PassStatus.FAIL,
-                recommendation='Исправьте код ответа (должен быть 200)'
+                recommendation=self.knowledge.get_recommendation('1.8.1', 'Исправьте код ответа (должен быть 200)')
             ))
 
         if headers.load_time_ms > 600:
@@ -240,7 +244,7 @@ class TechnicalChecker:
                 id='1.4.6', title=f'TTFB высокий: {headers.load_time_ms}ms',
                 description='Время до первого байта превышает 600 мс.',
                 severity=Severity.WARNING, status=PassStatus.WARN,
-                recommendation='Оптимизируйте время первого байта (целевое < 600ms)'
+                recommendation=self.knowledge.get_recommendation('1.4.6', 'Оптимизируйте время первого байта (целевое < 600ms)')
             ))
 
         if not meta.viewport:
@@ -248,7 +252,7 @@ class TechnicalChecker:
                 id='1.5.2', title='Отсутствует meta viewport',
                 description='Страница не адаптирована для мобильных устройств.',
                 severity=Severity.CRITICAL, status=PassStatus.FAIL,
-                recommendation='Добавьте meta viewport для мобильных устройств'
+                recommendation=self.knowledge.get_recommendation('1.5.2', 'Добавьте meta viewport для мобильных устройств')
             ))
 
         if not headers.strict_transport_security:
@@ -256,7 +260,7 @@ class TechnicalChecker:
                 id='1.8.2', title='Отсутствует HSTS заголовок',
                 description='Нет заголовка Strict-Transport-Security.',
                 severity=Severity.INFO, status=PassStatus.WARN,
-                recommendation='Добавьте Strict-Transport-Security заголовок'
+                recommendation=self.knowledge.get_recommendation('1.8.2', 'Добавьте Strict-Transport-Security заголовок')
             ))
 
         if headers.x_content_type_options != 'nosniff':
@@ -264,7 +268,7 @@ class TechnicalChecker:
                 id='1.8.3', title='Отсутствует X-Content-Type-Options: nosniff',
                 description='Браузер может неверно определить MIME-тип файла.',
                 severity=Severity.INFO, status=PassStatus.WARN,
-                recommendation='Добавьте заголовок X-Content-Type-Options: nosniff'
+                recommendation=self.knowledge.get_recommendation('1.8.3', 'Добавьте заголовок X-Content-Type-Options: nosniff')
             ))
 
         if headers.page_size_bytes > 1500000:
@@ -272,7 +276,7 @@ class TechnicalChecker:
                 id='1.4.1', title=f'Большой размер страницы: {headers.page_size_bytes / 1024:.0f} KB',
                 description='Размер HTML-кода страницы превышает 1.5 МБ.',
                 severity=Severity.WARNING, status=PassStatus.WARN,
-                recommendation='Оптимизируйте размер страницы (целевое < 1.5 MB)'
+                recommendation=self.knowledge.get_recommendation('1.4.1', 'Оптимизируйте размер страницы (целевое < 1.5 MB)')
             ))
 
         if not issues:
@@ -293,14 +297,14 @@ class TechnicalChecker:
                 id='1.3.1', title='Отсутствует canonical URL',
                 description='На странице не найден тег link rel="canonical".',
                 severity=Severity.WARNING, status=PassStatus.WARN,
-                recommendation='Добавьте link rel=canonical на страницу'
+                recommendation=self.knowledge.get_recommendation('1.3.1', 'Добавьте link rel=canonical на страницу')
             ))
         elif meta.canonical != meta.url:
             issues.append(AuditIssue(
                 id='1.3.2', title=f'Canonical ведёт на другой URL: {meta.canonical}',
                 description='Канонический URL не совпадает с текущим адресом страницы.',
                 severity=Severity.WARNING, status=PassStatus.WARN,
-                recommendation='Canonical должен вести на саму страницу'
+                recommendation=self.knowledge.get_recommendation('1.3.2', 'Canonical должен вести на саму страницу')
             ))
 
         if not issues:
@@ -321,7 +325,7 @@ class TechnicalChecker:
                 id='1.4.1', title='Core Web Vitals не доступны',
                 description='Нет данных о метриках от Lighthouse или CrUX.',
                 severity=Severity.INFO, status=PassStatus.WARN,
-                recommendation='Используйте Lighthouse API или CrUX API'
+                recommendation=self.knowledge.get_recommendation('1.4.1', 'Используйте Lighthouse API или CrUX API')
             ))
             return issues
 
@@ -330,14 +334,14 @@ class TechnicalChecker:
                 id='1.4.1', title=f'LCP слишком высокий: {cwv.lcp_ms:.0f}ms',
                 description='Largest Contentful Paint превышает критический порог.',
                 severity=Severity.CRITICAL, status=PassStatus.FAIL,
-                recommendation='Целевое LCP <= 2500ms'
+                recommendation=self.knowledge.get_recommendation('1.4.1', 'Целевое LCP <= 2500ms')
             ))
         elif cwv.lcp_ms is not None and cwv.lcp_ms > 2500:
             issues.append(AuditIssue(
                 id='1.4.1-warn', title=f'LCP выше нормы: {cwv.lcp_ms:.0f}ms',
                 description='LCP требует улучшения.',
                 severity=Severity.WARNING, status=PassStatus.WARN,
-                recommendation='Оптимизируйте загрузку главного контента'
+                recommendation=self.knowledge.get_recommendation('1.4.1', 'Оптимизируйте загрузку главного контента')
             ))
 
         if cwv.inp_ms is not None and cwv.inp_ms > 500:
@@ -345,14 +349,14 @@ class TechnicalChecker:
                 id='1.4.2', title=f'INP слишком высокий: {cwv.inp_ms:.0f}ms',
                 description='Interaction to Next Paint превышает критический порог.',
                 severity=Severity.CRITICAL, status=PassStatus.FAIL,
-                recommendation='Целевое INP <= 200ms'
+                recommendation=self.knowledge.get_recommendation('1.4.2', 'Целевое INP <= 200ms')
             ))
         elif cwv.inp_ms is not None and cwv.inp_ms > 200:
             issues.append(AuditIssue(
                 id='1.4.2', title=f'INP выше нормы: {cwv.inp_ms:.0f}ms',
                 description='INP требует улучшения.',
                 severity=Severity.WARNING, status=PassStatus.WARN,
-                recommendation='Оптимизируйте интерактивность страницы'
+                recommendation=self.knowledge.get_recommendation('1.4.2', 'Оптимизируйте интерактивность страницы')
             ))
 
         if cwv.cls_score is not None and cwv.cls_score > 0.25:
@@ -360,14 +364,14 @@ class TechnicalChecker:
                 id='1.4.3', title=f'CLS слишком высокий: {cwv.cls_score:.3f}',
                 description='Cumulative Layout Shift превышает критический порог.',
                 severity=Severity.CRITICAL, status=PassStatus.FAIL,
-                recommendation='Целевое CLS <= 0.1'
+                recommendation=self.knowledge.get_recommendation('1.4.3', 'Целевое CLS <= 0.1')
             ))
         elif cwv.cls_score is not None and cwv.cls_score > 0.1:
             issues.append(AuditIssue(
                 id='1.4.3', title=f'CLS выше нормы: {cwv.cls_score:.3f}',
                 description='CLS требует улучшения.',
                 severity=Severity.WARNING, status=PassStatus.WARN,
-                recommendation='Задайте фиксированные размеры для медиа-элементов'
+                recommendation=self.knowledge.get_recommendation('1.4.3', 'Задайте фиксированные размеры для медиа-элементов')
             ))
 
         if not issues:

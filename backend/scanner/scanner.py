@@ -12,6 +12,7 @@ from httpx import Response
 
 from scanner.http_client import HTTPClient
 from scanner.checks import TechnicalChecker, OnPageChecker, ContentChecker, ArchitectureChecker
+from scanner.knowledge_base import KnowledgeBase
 from models import (
     ScanRequest,
     ScanResponse,
@@ -37,6 +38,8 @@ class SEOScanner:
         self.onpage = OnPageChecker()
         self.content = ContentChecker()
         self.architecture = ArchitectureChecker()
+        # Load knowledge base from pdfs directory
+        self.knowledge = KnowledgeBase()
 
     async def scan(self, request: ScanRequest) -> ScanResponse:
         url = str(request.url).rstrip("/")
