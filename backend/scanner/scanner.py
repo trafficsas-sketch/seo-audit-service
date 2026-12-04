@@ -2,7 +2,11 @@
 
 import asyncio
 from datetime import datetime, timezone
+import urllib.parse
 from urllib.parse import urljoin
+
+
+
 
 from httpx import Response
 
@@ -21,6 +25,7 @@ from models import (
     MobileInfo,
     PageLinks,
     SchemaMarkup,
+    InternalLink,
 )
 
 
@@ -38,7 +43,7 @@ class SEOScanner:
         depth = request.depth
 
         try:
-            async with HTTPClient() as client:
+            async with HTTPClient() as client:  
                 result = ScanResult(url=url, scanned_at=datetime.now(timezone.utc).isoformat())
 
                 # 1. Fetch main page
@@ -73,13 +78,21 @@ class SEOScanner:
                     sitemap = None
 
                 # 5. Extract links
+                                # 5. Extract links
                 all_links = HTTPClient.extract_all_links(html, url)
                 internal = [l for l in all_links if HTTPClient.is_internal_link(url, l)]
                 external = [l for l in all_links if not HTTPClient.is_internal_link(url, l)]
 
-                internal_links = []
-                for href in internal[:100]:
-                    internal_links.append(PageLinks.__fields__["internal_links"].type_.href(href))
+                # Создаем правильные объекты InternalLink
+                internal_links = [
+                    InternalLink(
+                        href=urljoin(str(url), str(href)),
+                        text="",
+                        is_internal=True,
+                        has_nofollow=False
+                    ) 
+                    for href in internal
+                ]
 
                 result.links = PageLinks(
                     internal_links=internal_links,
@@ -89,7 +102,7 @@ class SEOScanner:
                 )
 
                 # 6. Run all checks
-                sections = []
+                sections: list = [] # type: ignore
 
                 # Technical section
                 tech_issues = []

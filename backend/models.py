@@ -1,22 +1,20 @@
 
 import enum
-from typing import Optional
 
-from pydantic import BaseModel, Field, HttpUrl
-
+from pydantic import BaseModel, Field
 
 # ── Enums ──────────────────────────────────────────────────────────────────
 
-class Severity(str, enum.Enum):
+class Severity(enum.StrEnum):
     """Severity level of an issue."""
     CRITICAL = "critical"
     WARNING = "warning"
     INFO = "info"
     PASS = "pass"
-    
 
 
-class AuditSection(str, enum.Enum):
+
+class AuditSection(enum.StrEnum):
     """Section of the audit."""
     TECHNICAL = "technical"
     ONPAGE = "onpage"
@@ -27,7 +25,7 @@ class AuditSection(str, enum.Enum):
     LOCAL_SEO = "local_seo"
 
 
-class PassStatus(str, enum.Enum):
+class PassStatus(enum.StrEnum):
     """Pass/fail status for a check."""
     PASS = "pass"
     FAIL = "fail"
@@ -45,7 +43,7 @@ class AuditIssue(BaseModel):
     severity: Severity = Field(default=Severity.INFO)
     status: PassStatus = Field(default=PassStatus.NA)
     recommendation: str = Field(default="", description="How to fix")
-    details: Optional[str] = Field(default=None, description="Raw data / explanation")
+    details: str | None = Field(default=None, description="Raw data / explanation")
 
 
 class SectionResult(BaseModel):
@@ -111,7 +109,7 @@ class SitemapInfo(BaseModel):
     urls: list[str] = Field(default_factory=list)
     raw: str = ""
     url_count: int = 0
-    last_modified: Optional[str] = None
+    last_modified: str | None = None
     has_index: bool = False
     sub_sitemaps: list[str] = Field(default_factory=list)
 
@@ -143,14 +141,14 @@ class SchemaMarkup(BaseModel):
 
 class CoreWebVitals(BaseModel):
     """Core Web Vitals metrics."""
-    lcp_ms: Optional[float] = None
-    inp_ms: Optional[float] = None
-    cls_score: Optional[float] = None
-    ttfb_ms: Optional[float] = None
-    fcp_ms: Optional[float] = None
-    fid_ms: Optional[float] = None
-    speed_index_ms: Optional[float] = None
-    total_blocking_ms: Optional[float] = None
+    lcp_ms: float | None = None
+    inp_ms: float | None = None
+    cls_score: float | None = None
+    ttfb_ms: float | None = None
+    fcp_ms: float | None = None
+    fid_ms: float | None = None
+    speed_index_ms: float | None = None
+    total_blocking_ms: float | None = None
     source: str = ""  # "lighthouse", "crux", "estimated"
     overall_rating: str = "unknown"  # good, needs_improvement, poor
 
@@ -171,23 +169,20 @@ class ScanResult(BaseModel):
     """Complete scan result for a single URL."""
     url: str
     scanned_at: str = ""
-    page_meta: Optional[PageMeta] = None
-    headers: Optional[PageHeaders] = None
-    robots: Optional[RobotsInfo] = None
-    sitemap: Optional[SitemapInfo] = None
-    links: Optional[PageLinks] = None
-    schema_markup: Optional[SchemaMarkup] = None
-    cwv: Optional[CoreWebVitals] = None
-    mobile: Optional[MobileInfo] = None
+    page_meta: PageMeta | None = None
+    headers: PageHeaders | None = None
+    robots: RobotsInfo | None = None
+    sitemap: SitemapInfo | None = None
+    links: PageLinks | None = None
+    schema_markup: SchemaMarkup | None = None
+    cwv: CoreWebVitals | None = None
+    mobile: MobileInfo | None = None
     sections: list[SectionResult] = Field(default_factory=list)
     overall_score: float = 0.0
 
 
 # ── API request/response models ────────────────────────────────────────────
 
-from pydantic import BaseModel
-
-from pydantic import BaseModel
 
 class ScanRequest(BaseModel):
     url: str
@@ -198,8 +193,8 @@ class ScanResponse(BaseModel):
     scan_id: str
     url: str
     status: str = "completed"  # pending, running, completed, failed
-    result: Optional[ScanResult] = None
-    error: Optional[str] = None
+    result: ScanResult | None = None
+    error: str | None = None
     scanned_at: str = ""
 
 
@@ -248,9 +243,9 @@ class SitemapInfo(BaseModel):
 
 class CoreWebVitals(BaseModel):
     """Core Web Vitals metrics."""
-    lcp_ms: Optional[float] = None
-    inp_ms: Optional[float] = None
-    cls_score: Optional[float] = None
+    lcp_ms: float | None = None
+    inp_ms: float | None = None
+    cls_score: float | None = None
 
 
 class MobileInfo(BaseModel):

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from urllib.parse import urljoin, urlparse, urlunparse
 
 import httpx
@@ -20,6 +19,7 @@ class HTTPClient:
             follow_redirects=True,
             timeout=settings.REQUEST_TIMEOUT,
             headers={"User-Agent": settings.USER_AGENT},
+            verify=False,
         )
         return self
 
@@ -81,4 +81,4 @@ class HTTPClient:
     @staticmethod
     def extract_internal_links(html: str, base_url: str) -> list[str]:
         all_links = HTTPClient.extract_all_links(html, base_url)
-        return [l for l in all_links if HTTPClient.is_internal_link(base_url, l)]
+        return [link for link in all_links if HTTPClient.is_internal_link(base_url, link)]

@@ -6,8 +6,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
-from scanner.scanner import SEOScanner
 from routes.routes import router
+from scanner.scanner import SEOScanner
 
 
 @asynccontextmanager

@@ -1,17 +1,15 @@
 from __future__ import annotations
 
 from urllib.parse import urlparse
+
 from bs4 import BeautifulSoup
 
 from models import (
     AuditIssue,
-    AuditSection,
+    PageLinks,
+    PageMeta,
     PassStatus,
     Severity,
-    PageMeta,
-    PageLinks,
-    SchemaMarkup,
-    SectionResult,
 )
 
 
@@ -39,7 +37,7 @@ class ArchitectureChecker:
                 recommendation="Исправьте или удалите битые ссылки",
                 details=", ".join(links.broken_links[:5]),
             ))
-        nofollow_links = [l for l in links.internal_links if l.has_nofollow]
+        nofollow_links = [link for link in links.internal_links if link.has_nofollow]
         if len(nofollow_links) > links.total_internal * 0.5 and links.total_internal > 0:
             issues.append(AuditIssue(
                 id="4.4.2", title=f"Слишком много nofollow ссылок: {len(nofollow_links)}/{links.total_internal}",

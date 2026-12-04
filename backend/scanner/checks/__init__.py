@@ -1,7 +1,7 @@
-from .technical import TechnicalChecker
-from .onpage import OnPageChecker
-from .content import ContentChecker
 from .architecture import ArchitectureChecker
+from .content import ContentChecker
+from .onpage import OnPageChecker
+from .technical import TechnicalChecker
 
 __all__ = [
     "TechnicalChecker",

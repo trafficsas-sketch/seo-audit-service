@@ -7,16 +7,14 @@ from bs4 import BeautifulSoup
 
 from models import (
     AuditIssue,
-    AuditSection,
-    PassStatus,
-    Severity,
-    RobotsInfo,
-    SitemapInfo,
     CoreWebVitals,
     MobileInfo,
     PageHeaders,
     PageMeta,
-    SectionResult,
+    PassStatus,
+    RobotsInfo,
+    Severity,
+    SitemapInfo,
 )
 
 
@@ -37,7 +35,7 @@ class TechnicalChecker:
                 info.disallowed_paths.append(line.split(':', 1)[1].strip())
             elif lower.startswith('allow:'):
                 info.allowed_paths.append(line.split(':', 1)[1].strip())
-                
+
         for path in info.disallowed_paths + info.allowed_paths:
             if '*.css' in path or '/css/' in path:
                 info.blocks_css = True
@@ -63,29 +61,29 @@ class TechnicalChecker:
     def check_page_meta(self, html: str, base_url: str) -> PageMeta:
         soup = BeautifulSoup(html, 'lxml')
         meta = PageMeta(url=base_url)
-        
+
         title_tag = soup.find('title')
         if title_tag:
             meta.title = title_tag.get_text(strip=True)
-            
+
         desc = soup.find('meta', attrs={'name': 'description'})
         if desc and desc.get('content'):
             meta.description = desc['content'].strip()
-            
+
         for h in ['h1', 'h2', 'h3']:
             for el in soup.find_all(h):
                 text = el.get_text(strip=True)
                 if text:
                     getattr(meta, h).append(text)
-                    
+
         canon = soup.find('link', rel='canonical')
         if canon and canon.get('href'):
             meta.canonical = urljoin(base_url, canon['href'])
-            
+
         robots = soup.find('meta', attrs={'name': 'robots'})
         if robots and robots.get('content'):
             meta.robots = robots['content']
-            
+
         charset = soup.find('meta', attrs={'charset': True})
         if charset:
             meta.charset = charset['charset']
@@ -95,35 +93,35 @@ class TechnicalChecker:
                 cm = re.search(r'charset=(.+)', csp['content'])
                 if cm:
                     meta.charset = cm.group(1)
-                    
+
         vp = soup.find('meta', attrs={'name': 'viewport'})
         if vp and vp.get('content'):
             meta.viewport = vp['content']
-            
+
         html_tag = soup.find('html')
         if html_tag and html_tag.get('lang'):
             meta.language = html_tag['lang']
-            
+
         favicon = soup.find('link', rel=lambda v: v and 'icon' in v)
         if favicon and favicon.get('href'):
             meta.favicon = urljoin(base_url, favicon['href'])
-            
+
         og = soup.find('meta', attrs={'property': 'og:title'})
         if og and og.get('content'):
             meta.og_title = og['content']
-            
+
         og_desc = soup.find('meta', attrs={'property': 'og:description'})
         if og_desc and og_desc.get('content'):
             meta.og_description = og_desc['content']
-            
+
         og_img = soup.find('meta', attrs={'property': 'og:image'})
         if og_img and og_img.get('content'):
             meta.og_image = urljoin(base_url, og_img['content'])
-            
+
         tw = soup.find('meta', attrs={'name': 'twitter:card'})
         if tw and tw.get('content'):
             meta.twitter_card = tw['content']
-            
+
         return meta
 
     def check_headers(self, response) -> PageHeaders:
@@ -138,20 +136,20 @@ class TechnicalChecker:
             x_content_type_options=response.headers.get('X-Content-Type-Options', ''),
             content_security_policy=response.headers.get('Content-Security-Policy', ''),
         )
-        
+
         # Безопасный парсинг Content-Length
         try:
             h.content_length = int(response.headers.get('Content-Length', 0))
         except (ValueError, TypeError):
             h.content_length = 0
-            
+
         h.page_size_bytes = len(response.content)
         h.load_time_ms = int(response.elapsed.total_seconds() * 1000)
         return h
 
     def evaluate_robots(self, robots: RobotsInfo) -> list[AuditIssue]:
         issues: list[AuditIssue] = []
-        
+
         if not robots.raw:
             issues.append(AuditIssue(
                 id='1.1.1', title='robots.txt недоступен',
@@ -160,7 +158,7 @@ class TechnicalChecker:
                 recommendation='Проверьте доступность /robots.txt на корне'
             ))
             return issues
-            
+
         if robots.blocks_css or robots.blocks_js:
             issues.append(AuditIssue(
                 id='1.1.2', title='Блокировка CSS/JS в robots.txt',
@@ -168,7 +166,7 @@ class TechnicalChecker:
                 severity=Severity.CRITICAL, status=PassStatus.FAIL,
                 recommendation='Уберите Disallow для *.css, *.js, /css/, /js/'
             ))
-            
+
         if robots.has_crawl_traps:
             issues.append(AuditIssue(
                 id='1.1.3', title='Обнаружены ловушки сканирования',
@@ -176,7 +174,7 @@ class TechnicalChecker:
                 severity=Severity.WARNING, status=PassStatus.WARN,
                 recommendation='Ограничьте параметры URL в robots.txt'
             ))
-            
+
         if not robots.has_sitemap_directive:
             issues.append(AuditIssue(
                 id='1.1.5', title='Sitemap не указан в robots.txt',
@@ -184,12 +182,12 @@ class TechnicalChecker:
                 severity=Severity.INFO, status=PassStatus.WARN,
                 recommendation='Добавьте директиву Sitemap в robots.txt'
             ))
-            
-        return issues    
+
+        return issues
 
     def evaluate_sitemap(self, sitemap: SitemapInfo) -> list[AuditIssue]:
         issues: list[AuditIssue] = []
-        
+
         if not sitemap.raw:
             issues.append(AuditIssue(
                 id='1.2.1', title='sitemap.xml недоступен',
@@ -198,7 +196,7 @@ class TechnicalChecker:
                 recommendation='Проверьте доступность sitemap.xml'
             ))
             return issues
-            
+
         if sitemap.url_count == 0 and not sitemap.has_index:
             issues.append(AuditIssue(
                 id='1.2.2', title='Sitemap пуст',
@@ -206,7 +204,7 @@ class TechnicalChecker:
                 severity=Severity.WARNING, status=PassStatus.WARN,
                 recommendation='Добавьте URL в Sitemap'
             ))
-            
+
         if sitemap.url_count > 50000:
             issues.append(AuditIssue(
                 id='1.2.3', title='Sitemap превышает 50 000 URL',
@@ -214,7 +212,7 @@ class TechnicalChecker:
                 severity=Severity.WARNING, status=PassStatus.WARN,
                 recommendation='Разбейте sitemap на несколько файлов'
             ))
-            
+
         if not issues:
             issues.append(AuditIssue(
                 id='1.2.4', title=f'Sitemap содержит {sitemap.url_count} URL',
@@ -222,12 +220,12 @@ class TechnicalChecker:
                 severity=Severity.INFO, status=PassStatus.PASS,
                 recommendation=''
             ))
-            
+
         return issues
 
     def evaluate_headers(self, headers: PageHeaders, meta: PageMeta) -> list[AuditIssue]:
         issues: list[AuditIssue] = []
-        
+
         if headers.status_code != 200:
             issues.append(AuditIssue(
                 id='1.8.1', title=f'HTTP статус {headers.status_code}',
@@ -236,7 +234,7 @@ class TechnicalChecker:
                 status=PassStatus.FAIL,
                 recommendation='Исправьте код ответа (должен быть 200)'
             ))
-            
+
         if headers.load_time_ms > 600:
             issues.append(AuditIssue(
                 id='1.4.6', title=f'TTFB высокий: {headers.load_time_ms}ms',
@@ -244,7 +242,7 @@ class TechnicalChecker:
                 severity=Severity.WARNING, status=PassStatus.WARN,
                 recommendation='Оптимизируйте время первого байта (целевое < 600ms)'
             ))
-            
+
         if not meta.viewport:
             issues.append(AuditIssue(
                 id='1.5.2', title='Отсутствует meta viewport',
@@ -252,7 +250,7 @@ class TechnicalChecker:
                 severity=Severity.CRITICAL, status=PassStatus.FAIL,
                 recommendation='Добавьте meta viewport для мобильных устройств'
             ))
-            
+
         if not headers.strict_transport_security:
             issues.append(AuditIssue(
                 id='1.8.2', title='Отсутствует HSTS заголовок',
@@ -260,7 +258,7 @@ class TechnicalChecker:
                 severity=Severity.INFO, status=PassStatus.WARN,
                 recommendation='Добавьте Strict-Transport-Security заголовок'
             ))
-            
+
         if headers.x_content_type_options != 'nosniff':
             issues.append(AuditIssue(
                 id='1.8.3', title='Отсутствует X-Content-Type-Options: nosniff',
@@ -268,7 +266,7 @@ class TechnicalChecker:
                 severity=Severity.INFO, status=PassStatus.WARN,
                 recommendation='Добавьте заголовок X-Content-Type-Options: nosniff'
             ))
-            
+
         if headers.page_size_bytes > 1500000:
             issues.append(AuditIssue(
                 id='1.4.1', title=f'Большой размер страницы: {headers.page_size_bytes / 1024:.0f} KB',
@@ -276,7 +274,7 @@ class TechnicalChecker:
                 severity=Severity.WARNING, status=PassStatus.WARN,
                 recommendation='Оптимизируйте размер страницы (целевое < 1.5 MB)'
             ))
-            
+
         if not issues:
             issues.append(AuditIssue(
                 id='1.8', title='HTTP заголовки в порядке',
@@ -284,12 +282,12 @@ class TechnicalChecker:
                 severity=Severity.INFO, status=PassStatus.PASS,
                 recommendation=''
             ))
-            
+
         return issues
 
     def evaluate_canonical(self, meta: PageMeta) -> list[AuditIssue]:
         issues: list[AuditIssue] = []
-        
+
         if not meta.canonical:
             issues.append(AuditIssue(
                 id='1.3.1', title='Отсутствует canonical URL',
@@ -304,7 +302,7 @@ class TechnicalChecker:
                 severity=Severity.WARNING, status=PassStatus.WARN,
                 recommendation='Canonical должен вести на саму страницу'
             ))
-            
+
         if not issues:
             issues.append(AuditIssue(
                 id='1.3', title='Canonical URL настроен корректно',
@@ -312,12 +310,12 @@ class TechnicalChecker:
                 severity=Severity.INFO, status=PassStatus.PASS,
                 recommendation=''
             ))
-            
+
         return issues
 
     def evaluate_cwv(self, cwv: CoreWebVitals | None) -> list[AuditIssue]:
         issues: list[AuditIssue] = []
-        
+
         if cwv is None:
             issues.append(AuditIssue(
                 id='1.4.1', title='Core Web Vitals не доступны',
@@ -326,7 +324,7 @@ class TechnicalChecker:
                 recommendation='Используйте Lighthouse API или CrUX API'
             ))
             return issues
-            
+
         if cwv.lcp_ms is not None and cwv.lcp_ms > 4000:
             issues.append(AuditIssue(
                 id='1.4.1', title=f'LCP слишком высокий: {cwv.lcp_ms:.0f}ms',
@@ -341,7 +339,7 @@ class TechnicalChecker:
                 severity=Severity.WARNING, status=PassStatus.WARN,
                 recommendation='Оптимизируйте загрузку главного контента'
             ))
-            
+
         if cwv.inp_ms is not None and cwv.inp_ms > 500:
             issues.append(AuditIssue(
                 id='1.4.2', title=f'INP слишком высокий: {cwv.inp_ms:.0f}ms',
@@ -356,7 +354,7 @@ class TechnicalChecker:
                 severity=Severity.WARNING, status=PassStatus.WARN,
                 recommendation='Оптимизируйте интерактивность страницы'
             ))
-            
+
         if cwv.cls_score is not None and cwv.cls_score > 0.25:
             issues.append(AuditIssue(
                 id='1.4.3', title=f'CLS слишком высокий: {cwv.cls_score:.3f}',
@@ -371,7 +369,7 @@ class TechnicalChecker:
                 severity=Severity.WARNING, status=PassStatus.WARN,
                 recommendation='Задайте фиксированные размеры для медиа-элементов'
             ))
-            
+
         if not issues:
             issues.append(AuditIssue(
                 id='1.4', title='Core Web Vitals в норме',
@@ -379,12 +377,12 @@ class TechnicalChecker:
                 severity=Severity.INFO, status=PassStatus.PASS,
                 recommendation=''
             ))
-            
+
         return issues
 
     def evaluate_mobile(self, mobile: MobileInfo | None) -> list[AuditIssue]:
         issues: list[AuditIssue] = []
-        
+
         if mobile is None:
             issues.append(AuditIssue(
                 id='1.5.1-warn', title='Мобильная адаптивность не проверена',
@@ -393,7 +391,7 @@ class TechnicalChecker:
                 recommendation='Проверьте сайт через Google Mobile-Friendly Test'
             ))
             return issues
-            
+
         if not mobile.is_mobile_friendly:
             issues.append(AuditIssue(
                 id='1.5.1', title='Страница не адаптирована для мобильных',
@@ -401,7 +399,7 @@ class TechnicalChecker:
                 severity=Severity.CRITICAL, status=PassStatus.FAIL,
                 recommendation='Обеспечьте mobile-first совместимость'
             ))
-            
+
         if mobile.has_interstitial:
             issues.append(AuditIssue(
                 id='1.5.3', title='Обнаружена навязчивая interstitial-реклама',
@@ -409,7 +407,7 @@ class TechnicalChecker:
                 severity=Severity.WARNING, status=PassStatus.WARN,
                 recommendation='Уберите навязчивую рекламу, перекрывающую контент'
             ))
-            
+
         if mobile.has_font_size_too_small:
             issues.append(AuditIssue(
                 id='1.5.5', title='Размер шрифта слишком мелкий для мобильных',
@@ -417,7 +415,7 @@ class TechnicalChecker:
                 severity=Severity.WARNING, status=PassStatus.WARN,
                 recommendation='Используйте шрифт не менее 16px'
             ))
-            
+
         if mobile.has_tap_targets_too_close:
             issues.append(AuditIssue(
                 id='1.5.4', title='Кнопки слишком близко друг к другу',
@@ -425,7 +423,7 @@ class TechnicalChecker:
                 severity=Severity.WARNING, status=PassStatus.WARN,
                 recommendation='Увеличьте расстояние между интерактивными элементами'
             ))
-            
+
         if not mobile.has_viewport_meta:
             issues.append(AuditIssue(
                 id='1.5.2', title='Отсутствует meta viewport',
@@ -433,7 +431,7 @@ class TechnicalChecker:
                 severity=Severity.CRITICAL, status=PassStatus.FAIL,
                 recommendation='Добавьте meta viewport для мобильных устройств'
             ))
-            
+
         if not issues:
             issues.append(AuditIssue(
                 id='1.5', title='Мобильная адаптация в порядке',
@@ -441,13 +439,13 @@ class TechnicalChecker:
                 severity=Severity.INFO, status=PassStatus.PASS,
                 recommendation=''
             ))
-            
+
         return issues
 
     def evaluate_h1(self, meta: PageMeta) -> list[AuditIssue]:
         issues: list[AuditIssue] = []
         h1_count = len(meta.h1) if meta.h1 else 0
-        
+
         if h1_count == 0:
             issues.append(AuditIssue(
                 id='2.3.1', title='Отсутствует H1 заголовок',
@@ -469,13 +467,13 @@ class TechnicalChecker:
                 severity=Severity.INFO, status=PassStatus.PASS,
                 recommendation=''
             ))
-            
+
         return issues
 
     def evaluate_js_rendering(self, meta: PageMeta, html: str) -> list[AuditIssue]:
         issues: list[AuditIssue] = []
         soup = BeautifulSoup(html, 'lxml')
-        
+
         if not soup.find('noscript'):
             issues.append(AuditIssue(
                 id='1.6.1', title='Отсутствует noscript fallback',
@@ -483,7 +481,7 @@ class TechnicalChecker:
                 severity=Severity.INFO, status=PassStatus.WARN,
                 recommendation='Добавьте <noscript> для контента без JS'
             ))
-            
+
         scripts = soup.find_all('script', src=True)
         if not scripts:
             issues.append(AuditIssue(
@@ -492,7 +490,7 @@ class TechnicalChecker:
                 severity=Severity.INFO, status=PassStatus.WARN,
                 recommendation='Проверьте, весь ли необходимый JS подключен'
             ))
-            
+
         if not issues:
             issues.append(AuditIssue(
                 id='1.6', title='JS-рендеринг проверен',
@@ -500,5 +498,5 @@ class TechnicalChecker:
                 severity=Severity.INFO, status=PassStatus.PASS,
                 recommendation=''
             ))
-            
+
         return issues

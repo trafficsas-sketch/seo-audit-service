@@ -4,11 +4,9 @@ from bs4 import BeautifulSoup
 
 from models import (
     AuditIssue,
-    AuditSection,
+    PageMeta,
     PassStatus,
     Severity,
-    PageMeta,
-    SectionResult,
 )
 
 

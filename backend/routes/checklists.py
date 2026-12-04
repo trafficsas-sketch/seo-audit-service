@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from models import AuditChecklistItem, Severity, AuditSection
+from models import AuditChecklistItem, Severity
 
 
 def get_checklist() -> dict[str, list[AuditChecklistItem]]:
