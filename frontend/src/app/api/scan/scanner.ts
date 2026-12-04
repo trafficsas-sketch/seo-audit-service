@@ -252,13 +252,19 @@ export async function scanURL(url: string, maxDepth: number = 1): Promise<ScanRe
       } catch (err) { console.error(`Error scanning ${currentUrl}:`, err); }
     }
     if (!allResults.length) return { scan_id: scanId, url, status: "failed" as const, error: "Failed to scan any pages" };
-    const allIssues: AuditIssue[] = [];
-    let totalScore = 0;
-    allResults.forEach((r) => { allIssues.push(...r.issues); totalScore += r.score; });
-    const avgScore = Math.round((totalScore / allResults.length) * 10) / 10;
+    const avgScore = Math.round((allResults.reduce((s, r) => s + r.score, 0) / allResults.length) * 10) / 10;
+    // Deduplicate issues by id + title so the same check doesn't repeat across pages
+    const seen = new Set<string>();
+    const uniqueIssues: AuditIssue[] = [];
+    for (const r of allResults) {
+      for (const issue of r.issues) {
+        const key = issue.id + "|" + issue.title;
+        if (!seen.has(key)) { seen.add(key); uniqueIssues.push(issue); }
+      }
+    }
     const sectionMap: Record<string, { prefix: string; name: string }> = { technical: { prefix: "1", name: "Технический фундамент" }, onpage: { prefix: "2", name: "On-Page оптимизация" }, content: { prefix: "3", name: "Контент и E-E-A-T" }, architecture: { prefix: "4", name: "Архитектура и перелинковка" } };
     const aggregatedSections: SectionResult[] = Object.entries(sectionMap).map(([key, val]) => {
-      const si = allIssues.filter((i) => i.id.startsWith(val.prefix));
+      const si = uniqueIssues.filter((i) => i.id.startsWith(val.prefix));
       return { section: key, issues: si, score: calculateScore(si), summary: generateSummary(si, val.name) };
     });
     return { scan_id: scanId, url, status: "completed" as const, result: { url, scanned_at: new Date().toISOString(), overall_score: avgScore, sections: aggregatedSections } };
