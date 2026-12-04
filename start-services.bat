@@ -1,10 +1,12 @@
 @echo off
-cd /d "C:\Users\Александр\Desktop\jarvis\seo-audit-service\backend"
-start /MIN "SEO Backend" python -m uvicorn main:app --host 0.0.0.0 --port 8000
-timeout /t 3 >nul
-echo Backend started
-start /MIN "SEO Frontend" cmd /c "cd /d C:\Users\Александр\Desktop\jarvis\seo-audit-service\frontend && npm run dev"
-echo Frontend started
+echo Starting services...
+
+start "SEO Backend" cmd /k "cd /d C:\Users\Александр\Desktop\jarvis\seo-audit-service\backend && call venv\Scripts\activate.bat && uvicorn main:app --host 0.0.0.0 --port 8000"
+timeout /t 3 /nobreak >nul
+start "SEO Frontend" cmd /k "cd /d C:\Users\Александр\Desktop\jarvis\seo-audit-service\frontend && npm run dev"
+
 echo.
 echo Backend: http://localhost:8000
 echo Frontend: http://localhost:3000
+echo.
+pause
