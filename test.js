@@ -11,12 +11,16 @@ const req = https.request('https://seo-audit-xi-five.vercel.app/api/scan', {
     const r = JSON.parse(body);
     if (r.result) {
       console.log('Score:', r.result.overall_score);
-      r.result.sections.forEach(s => {
-        const ids = s.issues.map(i => i.id);
-        const dupes = ids.filter((id, idx) => ids.indexOf(id) !== idx);
-        console.log(`[${s.section}] ${s.issues.length} issues, dups: ${dupes.length ? [...new Set(dupes)].join(', ') : 'none'}`);
-        s.issues.forEach(i => console.log(`  ${i.id} | ${i.title} | ${i.status}`));
-      });
+      console.log('Pages count:', r.result.pages_count);
+      console.log('Pages:', r.result.pages?.length || 0);
+      console.log('Aggregated sections:', r.result.aggregated_sections?.length || 0);
+      if (r.result.pages && r.result.pages.length > 0) {
+        console.log('\nFirst page issues:');
+        r.result.pages[0].sections.forEach(s => {
+          console.log(`  [${s.section}] ${s.issues.length} issues`);
+          s.issues.forEach(i => console.log(`    ${i.id} | ${i.title} | pageUrl: ${i.pageUrl || 'N/A'}`));
+        });
+      }
     } else {
       console.log('Error:', r.error);
     }

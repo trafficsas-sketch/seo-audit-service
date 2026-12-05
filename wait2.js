@@ -20,11 +20,9 @@ async function test() {
       const r = JSON.parse(body);
       if (r.result) {
         console.log('Score:', r.result.overall_score);
-        r.result.sections.forEach(s => {
-          const ids = s.issues.map(i => i.id);
-          const dupes = ids.filter((id, idx) => ids.indexOf(id) !== idx);
-          console.log(`[${s.section}] ${s.issues.length} issues, dups: ${dupes.length ? [...new Set(dupes)].join(', ') : 'none'}`);
-        });
+        console.log('Pages count:', r.result.pages_count);
+        console.log('Pages:', r.result.pages?.length || 0);
+        console.log('Aggregated sections:', r.result.aggregated_sections?.length || 0);
       } else {
         console.log('Error:', r.error);
       }
