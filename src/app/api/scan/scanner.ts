@@ -265,7 +265,7 @@ export async function scanURL(url: string, maxDepth: number = 1): Promise<ScanRe
       }
     }
     const uniqueIssues = Array.from(issueMap.values());
-    console.log(`[scanner] uniqueIssues: ${uniqueIssues.length}`, uniqueIssues.map(i => i.id));
+    console.log(`[scanner] uniqueIssues: ${uniqueIssues.length}`, uniqueIssues.map(i => `${i.id}=${i.status}`));
     const sectionMap: Record<string, { prefix: string; name: string }> = { technical: { prefix: "1", name: "Технический фундамент" }, onpage: { prefix: "2", name: "On-Page оптимизация" }, content: { prefix: "3", name: "Контент и E-E-A-T" }, architecture: { prefix: "4", name: "Архитектура и перелинковка" } };
     const aggregatedSections: SectionResult[] = Object.entries(sectionMap).map(([key, val]) => {
       const si = uniqueIssues.filter((i) => i.id.startsWith(val.prefix));
