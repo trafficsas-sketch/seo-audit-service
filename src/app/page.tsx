@@ -16,7 +16,7 @@ export default function Home() {
     setResult(null);
 
     try {
-      const response = await fetch("/api/scan", {
+      const response = await fetch(`/api/scan?t=${Date.now()}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: scanUrl, depth }),
@@ -28,15 +28,18 @@ export default function Home() {
       }
 
       const data = await response.json();
+      console.log("[page] Raw issues count:", data.result?.sections?.reduce((sum, s) => sum + s.issues.length, 0) || 0);
+      
       // Deduplicate issues at the frontend level
       if (data.result) {
-        data.result.sections = data.result.sections.map((section: any) => {
-          const seen = new Set<string>();
-          const uniqueIssues = section.issues.filter((issue: any) => {
+        data.result.sections = data.result.sections.map((section) => {
+          const seen = new Set();
+          const uniqueIssues = section.issues.filter((issue) => {
             if (seen.has(issue.id)) return false;
             seen.add(issue.id);
             return true;
           });
+          console.log(`[page] Section "${section.section}": ${section.issues.length} -> ${uniqueIssues.length} issues`);
           return { ...section, issues: uniqueIssues };
         });
       }

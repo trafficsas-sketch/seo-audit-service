@@ -1,21 +1,18 @@
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-.Python
-env/
-venv/
-.venv/
-*.egg-info/
-dist/
-build/
-
-# Node
+# Dependencies
 node_modules/
+
+# Build output
 .next/
 out/
-bot/node_modules/
+build/
+dist/
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
 
 # IDE
 .vscode/
@@ -27,22 +24,11 @@ bot/node_modules/
 .DS_Store
 Thumbs.db
 
-# Logs
-*.log
+# Debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Secrets — никогда не коммитим
-.env
-.env.local
-.env.*.local
-*.pem
-*.key
-
-# Claude Code локальные настройки
-.claude/settings.local.json
-
-# Audit results
-uploads/
-*.json
+# Vercel
+.vercel
+!vercel.json

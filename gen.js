@@ -1,1 +1,0 @@
-var fs=require("fs");var B="C:/Users/Александр/Desktop/jarvis/seo-audit-service/backend";function w(p,c){var f=B+"/"+p;fs.writeFileSync(f,c);console.log("OK: "+p)}module.exports={w:w}

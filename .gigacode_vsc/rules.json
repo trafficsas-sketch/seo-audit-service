@@ -1,0 +1,10 @@
+{
+  "rules": [
+    {
+      "id": "path-alias",
+      "description": "When working with file paths, replace 'C:\\Users\\Александр' with 'C:\\Users\\Alexander' for simplicity.",
+      "pattern": "C:\\\\Users\\\\Александр",
+      "replacement": "C:\\Users\\Alexander"
+    }
+  ]
+}
