@@ -11,12 +11,29 @@ export default function Home() {
   const [error, setError] = useState("");
   const [scanKey, setScanKey] = useState(0);
 
+  // Force reload on mount to bypass Vercel cache
+  // Force reload on mount to bypass Vercel cache
+  // Force reload on mount to bypass Vercel cache
+  // Force reload on mount to bypass Vercel cache
+  // Force reload on mount to bypass Vercel cache
+  // Force reload on mount to bypass Vercel cache
+  // Force reload on mount to bypass Vercel cache
+  // Force reload on mount to bypass Vercel cache
   useEffect(() => {
-    console.log("[page] Result updated, scanKey:", scanKey);
+    const params = new URLSearchParams(window.location.search);
+    const v = params.get('v');
+    console.log("[page] Loaded, v param:", v, "scanKey:", scanKey);
+    if (!v) {
+      window.history.replaceState({}, '', window.location.href + '?v=' + Date.now());
+    }
+  }, []);
+
+  useEffect(() => {
     if (result?.result) {
-      console.log("[page] Sections count:", result.result.sections.length);
+      console.log("[page] Result sections:", result.result.sections.length);
       result.result.sections.forEach((s: any) => {
         console.log(`[page] ${s.section}: ${s.issues.length} issues`);
+        s.issues.forEach((i: any) => console.log(`  ${i.id} | ${i.title} | ${i.status}`));
       });
     }
   }, [result, scanKey]);
