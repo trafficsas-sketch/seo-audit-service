@@ -64,6 +64,17 @@ export default function ResultsDashboard({ result }: ResultsDashboardProps) {
     return names[section] || section;
   };
 
+  // Deduplicate issues by id — keep first occurrence
+  const deduplicatedSections = result.sections.map((section) => {
+    const seen = new Set<string>();
+    const uniqueIssues = section.issues.filter((issue) => {
+      if (seen.has(issue.id)) return false;
+      seen.add(issue.id);
+      return true;
+    });
+    return { ...section, issues: uniqueIssues };
+  });
+
   return (
     <div className="mt-12 space-y-8">
       {/* Overall Score */}
@@ -86,7 +97,7 @@ export default function ResultsDashboard({ result }: ResultsDashboardProps) {
 
       {/* Section Scores */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {result.sections.map((section, idx) => {
+        {deduplicatedSections.map((section, idx) => {
           const Icon = sectionIcons[section.section] || BarChart3;
           return (
             <div key={idx} className="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
@@ -137,7 +148,7 @@ export default function ResultsDashboard({ result }: ResultsDashboardProps) {
           Детальные результаты
         </h2>
         <div className="space-y-6">
-          {result.sections.map((section, idx) => (
+          {deduplicatedSections.map((section, idx) => (
             <div key={idx}>
               <h3 className="font-semibold text-slate-800 mb-3">
                 {getSectionName(section.section)}

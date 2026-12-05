@@ -13,10 +13,9 @@ console.log('=== STAGE ===');
 run('git add -A');
 
 console.log('\n=== COMMIT ===');
-run('git commit -m "feat: move Next.js app to repo root for Vercel deployment"');
+run('git commit -m "fix: add deduplication in ResultsDashboard and cache-busting headers"');
 
 console.log('\n=== PUSH ===');
 run('git push');
 
-console.log('\n=== STATUS ===');
-run('git status --short');
+console.log('\n=== DONE ===');
