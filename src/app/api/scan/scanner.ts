@@ -8,6 +8,7 @@ export interface AuditIssue {
   status: "fail" | "warn" | "pass" | "na";
   recommendation?: string;
   details?: string;
+  pageUrl?: string; // URL страницы, к которой относится проблема
 }
 
 export interface SectionResult {
@@ -17,11 +18,19 @@ export interface SectionResult {
   summary: string;
 }
 
+export interface PageResult {
+  url: string;
+  score: number;
+  sections: SectionResult[];
+}
+
 export interface ScanResult {
   url: string;
   scanned_at: string;
   overall_score: number;
-  sections: SectionResult[];
+  pages_count: number;
+  pages: PageResult[]; // Результаты по каждой странице
+  aggregated_sections: SectionResult[]; // Агрегированные результаты (для общего просмотра)
 }
 
 export interface ScanRequest {
@@ -203,7 +212,7 @@ function checkJSRendering(scripts: string[], hasNoscript: boolean): AuditIssue[]
 export async function scanURL(url: string, maxDepth: number = 1): Promise<ScanResponse> {
   const scanId = `scan_${Date.now()}`;
   const visited = new Set<string>();
-  const allResults: Array<{ url: string; issues: AuditIssue[]; score: number }> = [];
+  const pageResults: PageResult[] = [];
   const queue: string[] = [url];
   const normalizeUrl = (u: string) => { try { const p = new URL(u); p.hash = ''; return p.href.replace(/\/$/, ''); } catch { return u; } };
   const sameHost = (u1: string, u2: string) => { try { return new URL(u1).hostname === new URL(u2).hostname; } catch { return false; } };
@@ -241,37 +250,39 @@ export async function scanURL(url: string, maxDepth: number = 1): Promise<ScanRe
         else architectureIssues.push({ id: "4.1", title: `Внутренние ссылки: ${internalLinks.length}`, description: "Перелинковка присутствует.", severity: "info" as const, status: "pass" as const });
         if (externalLinks.length) architectureIssues.push({ id: "4.2", title: `Внешние ссылки: ${externalLinks.length}`, description: "Найдены внешние ссылки.", severity: "info" as const, status: "pass" as const });
         if (visited.size < maxDepth) internalLinks.slice(0, maxDepth).forEach((link: any) => { const lu = normalizeUrl(link.href); if (!visited.has(lu)) queue.push(link.href); });
+        
+        // Add pageUrl to all issues
         const sections: SectionResult[] = [
-          { section: "technical", issues: technicalIssues, score: calculateScore(technicalIssues), summary: generateSummary(technicalIssues, "Технический фундамент") },
-          { section: "onpage", issues: onpageIssues, score: calculateScore(onpageIssues), summary: generateSummary(onpageIssues, "On-Page оптимизация") },
-          { section: "content", issues: contentIssues, score: calculateScore(contentIssues), summary: generateSummary(contentIssues, "Контент и E-E-A-T") },
-          { section: "architecture", issues: architectureIssues, score: calculateScore(architectureIssues), summary: generateSummary(architectureIssues, "Архитектура и перелинковка") },
+          { section: "technical", issues: technicalIssues.map(i => ({ ...i, pageUrl: currentUrl })), score: calculateScore(technicalIssues), summary: generateSummary(technicalIssues, "Технический фундамент") },
+          { section: "onpage", issues: onpageIssues.map(i => ({ ...i, pageUrl: currentUrl })), score: calculateScore(onpageIssues), summary: generateSummary(onpageIssues, "On-Page оптимизация") },
+          { section: "content", issues: contentIssues.map(i => ({ ...i, pageUrl: currentUrl })), score: calculateScore(contentIssues), summary: generateSummary(contentIssues, "Контент и E-E-A-T") },
+          { section: "architecture", issues: architectureIssues.map(i => ({ ...i, pageUrl: currentUrl })), score: calculateScore(architectureIssues), summary: generateSummary(architectureIssues, "Архитектура и перелинковка") },
         ];
         const overallScore = sections.reduce((sum, s) => sum + s.score, 0) / sections.length;
-        allResults.push({ url: currentUrl, issues: sections.flatMap((s) => s.issues), score: overallScore });
+        pageResults.push({ url: currentUrl, score: overallScore, sections });
       } catch (err) { console.error(`Error scanning ${currentUrl}:`, err); }
     }
-    if (!allResults.length) return { scan_id: scanId, url, status: "failed" as const, error: "Failed to scan any pages" };
-    const avgScore = Math.round((allResults.reduce((s, r) => s + r.score, 0) / allResults.length) * 10) / 10;
-    // Deduplicate by id only — keep pass/warn over fail (same check, different outcome)
+    if (!pageResults.length) return { scan_id: scanId, url, status: "failed" as const, error: "Failed to scan any pages" };
+    
+    // Aggregate issues across all pages (deduplicated)
+    const allIssues: AuditIssue[] = pageResults.flatMap(p => p.sections.flatMap(s => s.issues));
+    const avgScore = Math.round((pageResults.reduce((s, r) => s + r.score, 0) / pageResults.length) * 10) / 10;
     const issueMap = new Map<string, AuditIssue>();
     const severityOrder: Record<string, number> = { pass: 3, warn: 2, info: 1, na: 0, fail: 0 };
-    for (const r of allResults) {
-      for (const issue of r.issues) {
-        const existing = issueMap.get(issue.id);
-        if (!existing || severityOrder[existing.status] < severityOrder[issue.status]) {
-          issueMap.set(issue.id, issue);
-        }
+    for (const issue of allIssues) {
+      const existing = issueMap.get(issue.id);
+      if (!existing || severityOrder[existing.status] < severityOrder[issue.status]) {
+        issueMap.set(issue.id, issue);
       }
     }
     const uniqueIssues = Array.from(issueMap.values());
-    console.log(`[scanner] uniqueIssues: ${uniqueIssues.length}`, uniqueIssues.map(i => `${i.id}=${i.status}`));
     const sectionMap: Record<string, { prefix: string; name: string }> = { technical: { prefix: "1", name: "Технический фундамент" }, onpage: { prefix: "2", name: "On-Page оптимизация" }, content: { prefix: "3", name: "Контент и E-E-A-T" }, architecture: { prefix: "4", name: "Архитектура и перелинковка" } };
     const aggregatedSections: SectionResult[] = Object.entries(sectionMap).map(([key, val]) => {
       const si = uniqueIssues.filter((i) => i.id.startsWith(val.prefix));
       return { section: key, issues: si, score: calculateScore(si), summary: generateSummary(si, val.name) };
     });
-    return { scan_id: scanId, url, status: "completed" as const, result: { url, scanned_at: new Date().toISOString(), overall_score: avgScore, sections: aggregatedSections } };
+    
+    return { scan_id: scanId, url, status: "completed" as const, result: { url, scanned_at: new Date().toISOString(), overall_score: avgScore, pages_count: pageResults.length, pages: pageResults, aggregated_sections: aggregatedSections } };
   } catch (error: any) {
     return { scan_id: scanId, url, status: "failed" as const, error: error.message || "Unknown error" };
   }

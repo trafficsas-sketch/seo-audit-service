@@ -13,7 +13,7 @@ console.log('=== STAGE ===');
 run('git add -A');
 
 console.log('\n=== COMMIT ===');
-run('git commit -m "fix: add deduplication in ResultsDashboard and cache-busting headers"');
+run('git commit -m "feat: add per-page results with URL tracking for each issue"');
 
 console.log('\n=== PUSH ===');
 run('git push');
