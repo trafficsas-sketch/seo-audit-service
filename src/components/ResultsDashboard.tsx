@@ -75,6 +75,11 @@ export default function ResultsDashboard({ result }: ResultsDashboardProps) {
     return { ...section, issues: uniqueIssues };
   });
 
+  // Debug logging
+  const totalBefore = result.sections.reduce((s, sec) => s + sec.issues.length, 0);
+  const totalAfter = deduplicatedSections.reduce((s, sec) => s + sec.issues.length, 0);
+  console.log(`[ResultsDashboard] Issues: ${totalBefore} -> ${totalAfter} (deduplicated)`);
+
   return (
     <div className="mt-12 space-y-8">
       {/* Overall Score */}
