@@ -255,7 +255,7 @@ export async function scanURL(url: string, maxDepth: number = 1): Promise<ScanRe
     const avgScore = Math.round((allResults.reduce((s, r) => s + r.score, 0) / allResults.length) * 10) / 10;
     // Deduplicate by id only — keep pass/warn over fail (same check, different outcome)
     const issueMap = new Map<string, AuditIssue>();
-    const severityOrder = { pass: 3, warn: 2, info: 1, na: 0 };
+    const severityOrder: Record<string, number> = { pass: 3, warn: 2, info: 1, na: 0, fail: 0 };
     for (const r of allResults) {
       for (const issue of r.issues) {
         const existing = issueMap.get(issue.id);
